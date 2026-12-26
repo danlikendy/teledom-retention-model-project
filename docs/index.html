@@ -1,102 +1,44 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>TeleDom churn — Tsygantsov</title>
-  <meta name="description" content="Telecom churn ranking. Gradient boosting + Optuna. Hold-out ROC-AUC 0.912. Tenure stops at EndDate for leavers." />
-  <style>
-    :root {
-      --bg: #12110f;
-      --fg: #e8e2d6;
-      --muted: #9a9284;
-      --line: #2a2722;
-      --accent: #c45c3e;
-      --ok: #c4b48a;
-    }
-    * { box-sizing: border-box; }
-    html, body { margin: 0; background: var(--bg); color: var(--fg); }
-    body {
-      font: 16px/1.5 ui-sans-serif, system-ui, -apple-system, sans-serif;
-      max-width: 720px;
-      margin: 0 auto;
-      padding: 48px 20px 80px;
-    }
-    h1 { font-size: 1.55rem; font-weight: 650; letter-spacing: -0.02em; margin: 0 0 8px; }
-    h2 { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--ok); margin: 36px 0 10px; font-weight: 600; }
-    p { margin: 0 0 12px; }
-    a { color: var(--fg); }
-    .sub { color: var(--muted); margin-bottom: 28px; }
-    .rule { height: 1px; background: var(--line); margin: 28px 0; }
-    .nums { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
-    @media (min-width: 560px) { .nums { grid-template-columns: repeat(4, 1fr); } }
-    .num {
-      border: 1px solid var(--line);
-      padding: 12px 12px 10px;
-    }
-    .num b { display: block; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
-    .num span { color: var(--muted); font-size: 0.78rem; }
-    table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 0.92rem; }
-    th, td { text-align: left; padding: 6px 0; border-bottom: 1px solid var(--line); }
-    th { color: var(--muted); font-weight: 500; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; }
-    code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.86rem; }
-    pre {
-      background: #0c0b0a;
-      border: 1px solid var(--line);
-      padding: 14px 16px;
-      overflow-x: auto;
-      font-size: 0.82rem;
-      line-height: 1.45;
-    }
-    .warn { color: var(--accent); font-size: 0.9rem; }
-    footer { margin-top: 40px; color: var(--muted); font-size: 0.85rem; }
-    .links a { margin-right: 14px; }
-  </style>
-</head>
-<body>
-  <h1>Who leaves TeleDom</h1>
-  <p class="sub">Churn ranker on a 2020-02-01 snapshot. Gradient boosting + Optuna. Artem Tsygantsov, 2026.</p>
-  <p class="links">
-    <a href="https://github.com/danlikendy/teledom-retention-model-project">repo</a>
-    <a href="https://github.com/danlikendy/teledom-retention-model-project/blob/main/docs/RUN.md">run</a>
-    <a href="https://github.com/danlikendy/teledom-retention-model-project/blob/main/docs/API.md">api</a>
-  </p>
-
-  <div class="rule"></div>
-
-  <h2>Why it exists</h2>
-  <p>7 043 contracts. 15.6% already gone. The retain team wants a score, not a dashboard. Tenure for leavers is cut at <span class="mono">EndDate</span> — if you keep counting until the snapshot, you invent extra months after they left.</p>
-
-  <h2>Numbers I will defend</h2>
-  <div class="nums">
-    <div class="num"><b>7 043</b><span>customers</span></div>
-    <div class="num"><b>15.6%</b><span>churn</span></div>
-    <div class="num"><b>0.891</b><span>CV AUC (Optuna GB)</span></div>
-    <div class="num"><b>0.912</b><span>hold-out AUC</span></div>
-  </div>
-  <p style="margin-top:14px">Dummy on test: 0.50. Default GB CV: 0.85. Accuracy 0.918 I do not lead with — class skew. An older README said 0.976; that is not the printed hold-out number. Top split: tenure, then charges, then month-to-month.</p>
-
-  <h2>Run</h2>
-  <p>GitHub Pages cannot fit sklearn. This page is the case. Training is local.</p>
-  <pre>pip install -r requirements.txt
-python scripts/download_data.py
-pytest tests/ -q</pre>
-
-  <h2>Hold-out vs dummy</h2>
-  <table>
-    <thead><tr><th>model</th><th>ROC-AUC</th></tr></thead>
-    <tbody>
-      <tr><td>Dummy (stratified, test)</td><td>0.504</td></tr>
-      <tr><td>GB default (CV)</td><td>0.850</td></tr>
-      <tr><td>GB + Optuna (CV)</td><td>0.891</td></tr>
-      <tr><td>GB + Optuna (test)</td><td>0.912</td></tr>
-    </tbody>
-  </table>
-
-  <p class="warn">A ranker for offers, not an auto-cancel.</p>
-
-  <footer>
-    MIT · <a href="https://tsygantsov.ru">tsygantsov.ru</a>
-  </footer>
-</body>
-</html>
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>When did the model know? · Artem Tsygantsov</title><meta name="description" content="A telecom classifier separates ended contracts from active ones. Its strongest feature depends on when the customer left.">
+<style>
+:root{color-scheme:light dark;--bg:#faf9f5;--fg:#202421;--sub:#525d58;--rule:#cdd2ca;--ink:#096955;--wash:#eaf0e9}
+@media(prefers-color-scheme:dark){:root{--bg:#151917;--fg:#edf0e9;--sub:#b5c0b8;--rule:#414a45;--ink:#87dbc2;--wash:#222e29}}
+*{box-sizing:border-box}body{margin:auto;width:min(92%,780px);background:var(--bg);color:var(--fg);font:19px/1.6 Georgia,serif;padding:0 5px 60px}
+nav,footer,small,label,button,dt,output,summary{font:15px/1.45 system-ui,sans-serif}nav,footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:24px 0;border-bottom:1px solid var(--rule)}
+a{color:var(--ink);text-underline-offset:4px}nav a{text-decoration:none}nav a:first-child{color:var(--fg);font-weight:650}
+header{margin-top:64px}small,dt{color:var(--sub)}header small{letter-spacing:.12em;text-transform:uppercase;font-size:12px}h1,h2{font-weight:400;line-height:1.09;letter-spacing:-.035em;text-wrap:balance}h1{font-size:clamp(40px,7vw,65px);margin:15px 0 20px}header p{font-size:22px;color:var(--sub)}h2{margin:46px 0 14px;font-size:33px}p{max-width:66ch}
+dl{display:grid;grid-template-columns:repeat(3,1fr);border-block:1px solid var(--rule);padding:22px 0;gap:12px}dd{font-size:clamp(26px,5vw,42px);margin:0;color:var(--ink);font-variant-numeric:tabular-nums}
+form{background:var(--wash);padding:clamp(16px,4vw,30px);border-radius:6px}label{display:block;margin:0 0 14px}b{float:right}input{width:100%;accent-color:var(--ink);display:block;margin:8px 0}button{background:transparent;color:var(--ink);border:1px solid var(--ink);padding:7px 14px;border-radius:4px;cursor:pointer}output{display:block;border-top:1px solid var(--rule);padding:16px 0;font-size:19px;font-weight:600;color:var(--ink)}footer{border-top:1px solid var(--rule);margin-top:42px}summary{cursor:pointer}code{font-size:.85em;overflow-wrap:anywhere}progress{width:100%;accent-color:var(--ink)}@media(max-width:490px){dt{font-size:12px}header{margin-top:34px}body{font-size:17px}}
+</style></head><body><nav><a href="https://tsygantsov.ru">Artem Tsygantsov</a><a href="https://tsygantsov.ru/research">Research</a><a href="https://github.com/danlikendy/teledom-retention-model-project">GitHub ↗</a></nav>
+<main><header><small>Applied machine learning · Telecom</small><h1>When did the model know?</h1><p>A telecom classifier separates ended contracts from active ones. Its strongest feature depends on when the customer left.</p></header>
+<dl><div><dt>Customers</dt><dd>7,043</dd></div><div><dt>Ended</dt><dd>15.6%</dd></div><div><dt>Snapshot AUC</dt><dd>0.912</dd></div></dl>
+<h2>A clock that stops at the answer</h2><p>The snapshot was taken on 1 February 2020. For active accounts the notebook measures duration up to that date. For former customers it stops the clock at their exit. The same exit field determines the label.</p><p>The fitted gradient boosting model assigns roughly 46% of its feature importance to duration. Its test AUC describes this retrospective task. A team contacting customers before they leave cannot observe their eventual duration.</p>
+<h2>Build a historical cohort</h2><p>Use days from contract start. Assume records are available through day 730. The target window starts immediately after scoring.</p>
+<form id="lab"><div id="inputs"></div><output aria-live="polite" id="result"></output><button type="reset">Reset inputs</button></form>
+<small>All calculations run in your browser. Inputs stay on this device.</small>
+<h2>What the result can tell us</h2><p>For a forward test, freeze every feature at the scoring date, reconstruct billing history and evaluate later cohorts. The interactive example implements the eligibility rule only. The source snapshot alone does not establish future performance.</p>
+</main><footer><a href="https://github.com/danlikendy/teledom-retention-model-project/blob/main/README.md">Methods &amp; reproduction</a><a href="https://github.com/danlikendy/teledom-retention-model-project/tree/main/docs">Page source</a></footer>
+<script>
+const fields=[["Scoring day",1,730,300],["Exit day",1,900,330],["Forecast horizon in days",1,180,60]];
+const form=document.querySelector('#lab');
+const inputs=fields.map(([name,min,max,value,step=1])=>{
+  const label=document.createElement('label'), input=document.createElement('input'), number=document.createElement('b');
+  Object.assign(input,{type:'range',min,max,step,defaultValue:value});
+  input.setAttribute('aria-label',name);
+  label.append(name,number,input);
+  document.querySelector('#inputs').append(label);
+  return input;
+});
+function render(){
+  const values=inputs.map(input=>{
+    input.previousElementSibling.textContent=input.value;
+    return Number(input.value);
+  });
+  document.querySelector('#result').textContent=calculate(values);
+}
+function calculate([day,exit,h]){if(exit<=day)return 'Exclude · already inactive at scoring';if(day+h>730)return 'Exclude · incomplete observation window';return 'Tenure '+day+' days · '+(exit<=day+h?'Exit in window':'Active through window')}
+form.oninput=render;
+form.onreset=()=>requestAnimationFrame(render);
+render();
+</script></body></html> 

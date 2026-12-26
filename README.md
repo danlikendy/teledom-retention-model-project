@@ -1,8 +1,9 @@
 # TeleDom · Retrospective churn classification
 
+[Interactive study](https://danlikendy.github.io/teledom-retention-model-project/) · [Reproduction](#run)
+
 Binary churn on a telecom snapshot: **7 043** customers at **2020-02-01**, four SQL tables (contract, personal, internet, phone). Target is `EndDate != 'No'` — **15.6%** leavers. This notebook distinguishes ended and active contracts in a historical snapshot.
 
-Live write-up: **[danlikendy.github.io/teledom-retention-model-project](https://danlikendy.github.io/teledom-retention-model-project/)**
 
 **Evaluation limit.** The label and `ContractDuration` both depend on `EndDate`. The reported test ROC-AUC of 0.912 measures retrospective discrimination. A retention team scoring active customers would not know their future termination dates.
 
@@ -40,6 +41,8 @@ Dummy classifier on the hold-out: AUC **0.50**. Trees without tuning: **0.64**. 
 ## How to evaluate future churn
 
 Choose a historical cutoff and retain only contracts active then. Compute tenure as cutoff minus start date for everyone. Reconstruct charges and plan details as of the cutoff or exclude fields without historical values. Define churn over a fixed future horizon, exclude censored observations and evaluate on a later fully observed window. Compare against a tenure-only baseline and report average precision and recall at a fixed outreach budget. This experiment has not been run.
+
+[Cohort helper](src/cohort.py) returns tenure at scoring and a future label for eligible customers. [Boundary tests](tests/test_cohort.py) cover exits, censoring and late starts. It is separate from the historical notebook.
 
 ## Run
 
