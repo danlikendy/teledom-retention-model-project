@@ -1,10 +1,11 @@
-# Who leaves TeleDom
+# TeleDom · Retrospective churn classification
 
-Binary churn on a telecom snapshot: **7 043** customers at **2020-02-01**, four SQL tables (contract, personal, internet, phone). Target is `EndDate != 'No'` — **15.6%** leavers. The job is to rank who to call with a retain offer before they walk.
+[Interactive study](https://danlikendy.github.io/teledom-retention-model-project/) · [Reproduction](#run)
 
-Live write-up: **[danlikendy.github.io/teledom-retention-model-project](https://danlikendy.github.io/teledom-retention-model-project/)**
+Binary churn on a telecom snapshot: **7 043** customers at **2020-02-01**, four SQL tables (contract, personal, internet, phone). Target is `EndDate != 'No'` — **15.6%** leavers. This notebook distinguishes ended and active contracts in a historical snapshot.
 
-This is a **ranking** model. Accuracy 0.92 on 15.6% churn is cheap; **ROC-AUC** is the number I report.
+
+**Evaluation limit.** The label and `ContractDuration` both depend on `EndDate`. The reported test ROC-AUC of 0.912 measures retrospective discrimination. A retention team scoring active customers would not know their future termination dates.
 
 ---
 
@@ -35,9 +36,13 @@ Dummy classifier on the hold-out: AUC **0.50**. Trees without tuning: **0.64**. 
 | **GB + Optuna (test)** | **0.912** |
 | Accuracy (test) | 0.918 |
 
-Importances: **ContractDuration** (~0.46), then `TotalCharges`, `MonthlyCharges`, month-to-month `Type`. Not a mystery: people on a short, expensive, cancellable plan leave.
+`ContractDuration` accounts for about 0.46 of the fitted feature importance. That makes its availability at prediction time particularly important.
 
-I do **not** quote 0.976. That number was in an earlier README and is not what the notebook printed on the hold-out.
+## How to evaluate future churn
+
+Choose a historical cutoff and retain only contracts active then. Compute tenure as cutoff minus start date for everyone. Reconstruct charges and plan details as of the cutoff or exclude fields without historical values. Define churn over a fixed future horizon, exclude censored observations and evaluate on a later fully observed window. Compare against a tenure-only baseline and report average precision and recall at a fixed outreach budget. This experiment has not been run.
+
+[Cohort helper](src/cohort.py) returns tenure at scoring and a future label for eligible customers. [Boundary tests](tests/test_cohort.py) cover exits, censoring and late starts. It is separate from the historical notebook.
 
 ## Run
 
