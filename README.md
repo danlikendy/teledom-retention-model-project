@@ -82,3 +82,11 @@ data/          ds-plus-final.db (gitignored)
 ---
 
 Artem Tsygantsov · [tsygantsov.ru](https://tsygantsov.ru) · MIT
+
+## Can a model learn which customers to contact?
+
+At each quarter start we fit logistic regression on tenure alone, using four earlier 92-day cohorts whose outcomes were observable by scoring time. The fitted slope was positive at all eight cutoffs, so the model prioritized the longest contracts.
+
+At a 10% budget, recall was 14.35%, 13.38%, 12.49% and 10.04% in 2018. In 2019 it fell to 0%, 4.84%, 7.43% and 1.97%. October 2019 ROC-AUC was 0.5503 despite poor performance at the contact budget. Neither tenure rule supports deployment. Customers recur and some windows overlap, so these exploratory results are dependent.
+
+Run `python -m scripts.rolling` from the repository root with the original dataset available.
