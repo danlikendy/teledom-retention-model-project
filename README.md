@@ -38,11 +38,20 @@ Dummy classifier on the hold-out: AUC **0.50**. Trees without tuning: **0.64**. 
 
 `ContractDuration` accounts for about 0.46 of the fitted feature importance. That makes its availability at prediction time particularly important.
 
-## How to evaluate future churn
+## Does short tenure predict an exit in the next 92 days?
 
-Choose a historical cutoff and retain only contracts active then. Compute tenure as cutoff minus start date for everyone. Reconstruct charges and plan details as of the cutoff or exclude fields without historical values. Define churn over a fixed future horizon, exclude censored observations and evaluate on a later fully observed window. Compare against a tenure-only baseline and report average precision and recall at a fixed outreach budget. This experiment has not been run.
+Rank active contracts by shortest tenure first. The rule has no fitted parameters. Dates of exit determine eligibility and labels only. No charges, service attributes or exit-dependent durations enter the score.
 
-[Cohort helper](src/cohort.py) returns tenure at scoring and a future label for eligible customers. [Boundary tests](tests/test_cohort.py) cover exits, censoring and late starts. It is separate from the historical notebook.
+| Scoring date | Active | Exits | Prevalence | AP | ROC-AUC | Recall at 10% budget |
+|---|---:|---:|---:|---:|---:|---:|
+| 2019-07-01 | 4,814 | 86 | 1.79% | 1.56% | 0.448 | 6.47% |
+| 2019-10-01 | 5,348 | 107 | 2.00% | 1.66% | 0.450 | 3.02% |
+
+With 534 contacts in October, uniform random selection would capture 534 / 5,348 ≈ 9.99% of exits in expectation. The tenure rule captures only 3.02%. Both windows give AP below prevalence. The historical AUC of 0.912 answers a different question.
+
+[Backtest](scripts/forward.py) · [Cohort rules](src/cohort.py) · [Boundary tests](tests/test_forward.py)
+
+Include contracts started by the scoring date and still active at that date. Count exits strictly after scoring through day 92 inclusive. Round the budget down and average over uniform random selection among customers tied at the boundary. Customers can recur across windows. Reconstructing past cohorts from a single snapshot may omit historical contracts. These two windows cannot establish transportability.
 
 ## Run
 
@@ -50,6 +59,7 @@ Choose a historical cutoff and retain only contracts active then. Compute tenure
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 python scripts/download_data.py
+python -m scripts.forward
 pytest tests/ -q
 ```
 
