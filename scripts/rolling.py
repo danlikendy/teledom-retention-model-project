@@ -1,4 +1,5 @@
 """Rolling-window tenure model. Each training outcome is observable at scoring."""
+
 from datetime import date, timedelta
 
 import numpy as np
@@ -14,16 +15,26 @@ def training_dates(cutoff):
     return [cutoff - timedelta(days=k * HORIZON) for k in range(4, 0, -1)]
 
 
-def backtest(rows, cutoff):
+def predict(rows, cutoff):
     past = [cohort_scores(rows, d, HORIZON) for d in training_dates(cutoff)]
     x, y = (np.concatenate(parts) for parts in zip(*past))
     model = LogisticRegression().fit((-x / 365.25)[:, None], y)
     score, actual = cohort_scores(rows, cutoff, HORIZON)
     prob = model.predict_proba((-score / 365.25)[:, None])[:, 1]
-    return dict(cutoff=str(cutoff), active=len(actual), exits=int(actual.sum()),
-                slope=model.coef_[0, 0], auc=roc_auc_score(actual, prob),
-                ap=average_precision_score(actual, prob),
-                recall=budget_recall(prob, actual)[1])
+    return prob, actual, float(model.coef_[0, 0])
+
+
+def backtest(rows, cutoff):
+    prob, actual, slope = predict(rows, cutoff)
+    return dict(
+        cutoff=str(cutoff),
+        active=len(actual),
+        exits=int(actual.sum()),
+        slope=slope,
+        auc=roc_auc_score(actual, prob),
+        ap=average_precision_score(actual, prob),
+        recall=budget_recall(prob, actual)[1],
+    )
 
 
 if __name__ == "__main__":

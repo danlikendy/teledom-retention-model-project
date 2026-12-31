@@ -41,6 +41,14 @@ main{padding:36px 18px 24px}body{font-size:17px}
 dl{display:block;padding:10px 0}dl div{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:4px 0}dd{font-size:1.05rem;margin:0;text-align:right}
 form{padding:16px}input{height:36px}footer{padding-inline:8px}footer span{margin:0;width:100%}
 }
+#budget-lab select{font:inherit;color:inherit;background:white;padding:7px;border:1px solid #aaa;border-radius:4px}
+#budget-lab label{align-items:center;flex-wrap:wrap}
+#budget-lab table{font: .86rem/1.5 system-ui,sans-serif;border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+#budget-lab th,#budget-lab td{padding:10px 4px;border-bottom:1px solid var(--rule);text-align:right}
+#budget-lab th:first-child{text-align:left}
+#budget-lab th{font-weight:500}
+#budget-lab output{font-size:1rem;margin-top:12px;line-height:1.5}
+@media(max-width:500px){#budget-lab{padding:14px 10px}#budget-lab table{font-size:.77rem}#budget-lab th,#budget-lab td{padding:8px 2px}}
 </style></head><body>
 <main id="study"><header><small>Applied machine learning · Telecom</small><h1>When did the model know?</h1><p>On 1 October 2019, 5,348 contracts were active. Over the next 92 days, 107 ended. Prioritizing the newest customers would have caught only 3.02% of these exits at a 10% contact budget.</p></header>
 <dl><div><dt>Customers</dt><dd>7,043</dd></div><div><dt>Ended</dt><dd>15.6%</dd></div><div><dt>Snapshot AUC</dt><dd>0.912</dd></div></dl>
@@ -50,6 +58,21 @@ form{padding:16px}input{height:36px}footer{padding-inline:8px}footer span{margin
 <form id="lab"><div id="inputs"></div><output aria-live="polite" id="result"></output><button type="reset">Reset inputs</button></form>
 <small>All calculations run in your browser. Inputs stay on this device.</small>
 <h2>Can a model learn which customers to contact?</h2><p>At each quarter start we fit logistic regression on tenure alone, using four earlier 92-day cohorts whose outcomes were observable by scoring time. The fitted slope was positive at all eight cutoffs, so the model prioritized the longest contracts.</p><p>At a 10% budget, recall was 14.35%, 13.38%, 12.49% and 10.04% in 2018. In 2019 it fell to 0%, 4.84%, 7.43% and 1.97%. October 2019 ROC-AUC was 0.5503 despite poor performance at the contact budget. Neither tenure rule supports deployment. Customers recur and some windows overlap, so these exploratory results are dependent.</p>
+<h2>Could a different tie-break rescue the model?</h2>
+<p>All 7,043 contracts start on the first of a month. Customers who joined in the same month have identical tenure. If only some of them fit in the contact list, the number of exits captured depends on which ones we choose.</p>
+<p>In October 2019 the model could capture at most <strong>3 of 107 exits</strong> with 534 contacts. A random list of the same size would capture 10.68 on average. Even the most favorable way to break ties falls short in every 2019 window at this budget.</p>
+<form id="budget-lab">
+<label>Scoring date<select id="quarter"></select></label>
+<label>Contact budget <b id="share">10%</b><input id="capacity" type="range" min="1" max="30" value="10" aria-label="Contact budget in percent"></label>
+<output id="summary" aria-live="polite"></output>
+<table aria-label="Exits reached by contact strategy">
+<thead><tr><th scope="col">Strategy</th><th scope="col">Range</th><th scope="col">Mean hits</th><th scope="col">Recall</th></tr></thead>
+<tbody id="comparisons"></tbody></table>
+<small>Ranges cover all possible choices within the tied group. They are not confidence intervals. The random row shows the expectation over the entire cohort.</small>
+</form>
+<p>For example, if two slots remain for five tied customers and one of them leaves, random tie-breaking captures 2/5 of an exit on average. A single list can capture either zero or one. The upper bound uses hindsight and cannot serve as a selection rule.</p>
+<p><a href="https://github.com/danlikendy/teledom-retention-model-project/blob/main/scripts/budgets.py">Reproduce the comparison</a> · All eight dates use a 92-day horizon. Exploring budgets on these outcomes does not validate a new policy.</p>
+<script type="application/json" id="budgets">{"2018-01-01":{"active":3428,"exits":62,"fitted":[[0,0.73220339,8],[0,1.65423729,8],[0,2.57627119,8],[0,3.52542373,8],[0,4.44745763,8],[0,5.36949153,8],[0,6.29152542,8],[0,7.24067797,8],[8,8.13432836,11],[8,8.89552239,11],[8,9.67910448,11],[8,10.44029851,11],[11,11.0,11],[11,11.0,11],[11,11.0,11],[11,11.28767123,12],[11,11.75342466,12],[12,12.65384615,15],[12,13.96153846,15],[15,15.17948718,17],[15,16.05128205,17],[15,16.94871795,17],[17,18.47692308,20],[20,20.03333333,21],[20,21.2,22],[22,22.0,22],[22,22.0,22],[22,22.0,22],[22,22.0,22],[22,22.66666667,24]],"newest":[[0,0.46575342,1],[0,0.93150685,1],[1,1.0,1],[1,1.0,1],[1,1.0,1],[1,1.0,1],[1,1.0,1],[1,1.0,1],[1,1.08219178,2],[1,1.54794521,2],[2,2.0,2],[2,2.0,2],[2,2.0,2],[2,2.515625,3],[3,3.13333333,5],[3,4.26666667,5],[5,5.0,5],[5,5.0,5],[5,5.0,5],[5,5.0,5],[5,5.39130435,7],[5,6.15217391,7],[5,6.89130435,7],[7,7.55769231,8],[8,8.0,8],[8,8.0,8],[8,8.0,8],[8,8.0,8],[8,8.0,8],[8,8.234375,9]]},"2018-04-01":{"active":3626,"exits":75,"fitted":[[1,1.80836237,9],[1,2.81184669,9],[1,3.81533101,9],[1,4.8466899,9],[1,5.85017422,9],[1,6.85365854,9],[1,7.85714286,9],[5,8.88850174,9],[9,9.48854962,11],[9,10.03816794,11],[9,10.58778626,11],[11,11.32967033,14],[11,12.51648352,14],[11,13.7032967,14],[14,14.75,16],[14,15.77777778,16],[16,17.49333333,20],[16,19.41333333,20],[20,20.0,20],[20,20.0,20],[20,20.70967742,22],[20,21.87096774,22],[22,22.0,22],[22,22.0,22],[22,22.0,22],[22,22.82258065,25],[22,24.61290323,25],[25,26.52727273,28],[28,28.15789474,29],[28,28.78947368,29]],"newest":[[0,0.0,0],[0,0.0,0],[0,0.30337079,1],[0,0.71910112,1],[1,1.0,1],[1,1.0,1],[1,1.0,1],[1,1.41666667,2],[1,1.91666667,2],[2,2.0,2],[2,2.0,2],[2,2.0,2],[2,2.0,2],[2,2.0,2],[2,2.0,2],[2,2.52777778,4],[2,3.52777778,4],[4,4.0,4],[4,4.0,4],[4,4.33333333,5],[4,4.9047619,5],[5,5.51724138,6],[6,6.0,6],[6,6.0,6],[6,6.23076923,7],[6,6.78461538,7],[7,7.25555556,8],[7,7.65555556,8],[8,8.19607843,10],[8,9.60784314,10]]},"2018-07-01":{"active":3778,"exits":72,"fitted":[[0,0.44444444,4],[0,0.98924731,4],[0,1.53405018,4],[0,2.07885305,4],[0,2.609319,4],[0,3.15412186,4],[0,3.69892473,4],[4,4.92248062,11],[4,6.98449612,11],[4,8.99224806,11],[11,11.06818182,12],[11,13.65909091,17],[11,16.25,17],[17,17.0,17],[17,17.0,17],[17,17.45070423,18],[17,17.98591549,18],[18,18.97368421,20],[18,19.94736842,20],[20,20.0,20],[20,20.48275862,22],[20,21.79310345,22],[22,22.46969697,23],[23,23.05084746,24],[23,23.69491525,24],[24,24.38461538,25],[25,25.21428571,27],[25,26.53571429,27],[27,27.41666667,28],[28,28.0,28]],"newest":[[0,0.4625,1],[0,0.9375,1],[1,1.79518072,3],[1,2.71084337,3],[3,3.390625,4],[3,3.984375,4],[4,4.91358025,6],[4,5.85185185,6],[6,6.36363636,7],[6,6.78409091,7],[7,7.42222222,9],[7,8.26666667,9],[9,9.07042254,10],[9,9.5915493,10],[10,10.1,11],[10,10.52222222,11],[10,10.94444444,11],[11,11.0,11],[11,11.0,11],[11,11.45614035,12],[12,12.0,12],[12,12.0,12],[12,12.16901408,13],[12,12.70422535,13],[13,13.0,13],[13,13.0,13],[13,13.54385965,14],[14,14.33333333,16],[14,15.48484848,16],[16,16.65625,18]]},"2018-10-01":{"active":3984,"exits":88,"fitted":[[0,0.6,5],[0,1.32727273,5],[0,2.05454545,5],[0,2.78181818,5],[0,3.50909091,5],[0,4.23636364,5],[2,4.94545455,5],[5,6.21311475,9],[5,7.52459016,9],[5,8.83606557,9],[9,10.70731707,13],[9,12.65853659,13],[13,13.45714286,14],[14,14.02857143,15],[14,14.6,15],[15,15.48648649,18],[15,17.10810811,18],[18,18.9,21],[18,20.85,21],[21,22.32142857,23],[23,23.32307692,24],[23,23.93846154,24],[24,24.62068966,25],[25,25.35294118,26],[26,26.25925926,28],[26,27.7037037,28],[28,29.08474576,30],[30,30.29545455,31],[31,32.28571429,38],[38,38.0,38]],"newest":[[0,0.0,0],[0,0.0,0],[0,0.0,0],[0,0.0,0],[0,0.0,0],[0,0.0,0],[0,0.0,0],[0,0.0,0],[0,0.02469136,1],[0,1.01234568,2],[2,2.0,2],[2,2.63492063,3],[3,3.20253165,4],[3,3.70886076,4],[4,4.0,4],[4,4.0,4],[4,4.0,4],[4,4.0,4],[4,4.05714286,5],[4,6.34285714,8],[8,8.0,8],[8,8.0,8],[8,8.02439024,9],[8,8.51219512,9],[9,9.0,9],[9,9.0,9],[9,9.32857143,10],[9,9.9,10],[10,10.47142857,11],[11,11.0,11]]},"2019-01-01":{"active":4199,"exits":75,"fitted":[[0,0.0,0],[0,0.0,0],[0,0.0,0],[0,0.0,0],[0,0.0,0],[0,0.0,0],[0,0.0,0],[0,0.0,0],[0,0.0,0],[0,0.0,0],[0,0.0,0],[0,0.44927536,1],[1,1.0,1],[1,1.0,1],[1,1.53521127,3],[1,2.71830986,3],[3,3.0,3],[3,3.31481481,4],[4,4.15625,6],[4,5.46875,6],[6,7.31578947,9],[9,9.2,10],[10,10.03846154,11],[10,10.84615385,11],[11,11.59649123,12],[12,12.44186047,13],[13,13.42857143,14],[14,14.72,16],[16,16.45454545,19],[16,18.36363636,19]],"newest":[[0,0.35964912,1],[0,0.72807018,1],[1,1.24444444,3],[1,2.17777778,3],[3,3.0,3],[3,3.0,3],[3,3.0,3],[3,3.41025641,4],[3,3.94871795,4],[4,4.0,4],[4,4.0,4],[4,4.0,4],[4,4.0,4],[4,4.07594937,5],[4,4.60759494,5],[5,5.0,5],[5,5.0,5],[5,5.0,5],[5,5.0,5],[5,5.48717949,6],[6,6.02298851,7],[6,6.50574713,7],[6,6.98850575,7],[7,7.0,7],[7,7.0,7],[7,7.56060606,8],[8,8.29213483,10],[8,9.23595506,10],[10,10.0,10],[10,10.0,10]]},"2019-04-01":{"active":4470,"exits":76,"fitted":[[0,0.14074074,1],[0,0.30740741,1],[0,0.47407407,1],[0,0.63703704,1],[0,0.8037037,1],[0,0.97037037,1],[1,1.61016949,3],[1,2.37288136,3],[3,3.1025641,4],[3,3.67948718,4],[4,4.27941176,5],[4,4.94117647,5],[5,5.0,5],[5,5.0,5],[5,5.0,5],[5,6.29824561,7],[7,7.0,7],[7,7.51612903,9],[8,8.96774194,9],[9,9.0,9],[9,9.69387755,10],[10,10.0,10],[10,10.42857143,11],[11,11.28571429,12],[12,13.09756098,15],[15,16.1875,18],[18,18.47619048,20],[18,19.9047619,20],[20,20.875,21],[21,22.5,23]],"newest":[[0,0.0,0],[0,0.0,0],[0,0.23636364,1],[0,0.63636364,1],[1,1.0,1],[1,1.0,1],[1,1.0,1],[1,1.0,1],[1,1.0,1],[1,1.0,1],[1,1.0,1],[1,1.0,1],[1,1.0,1],[1,1.0,1],[1,1.31168831,2],[1,1.8961039,2],[2,2.0,2],[2,2.0,2],[2,2.0,2],[2,2.0,2],[2,2.0,2],[2,2.0,2],[2,2.34177215,3],[2,2.89873418,3],[3,3.0,3],[3,3.25974026,4],[3,3.83116883,4],[4,4.37209302,5],[4,4.89534884,5],[5,6.22727273,8]]},"2019-07-01":{"active":4814,"exits":86,"fitted":[[0,0.46840149,3],[0,1.00371747,3],[0,1.53903346,3],[0,2.07434944,3],[0,2.60966543,3],[3,3.11206897,4],[3,3.52586207,4],[3,3.94827586,4],[4,5.09090909,6],[6,6.3880597,8],[6,7.82089552,8],[8,8.60869565,9],[9,9.30434783,10],[10,10.0,10],[10,10.0,10],[10,10.79245283,11],[11,12.23333333,13],[13,13.0,13],[13,13.79166667,15],[15,15.0,15],[15,15.58181818,17],[17,17.0,17],[17,17.89473684,19],[19,19.0,19],[19,19.49180328,20],[20,20.72340426,22],[22,23.08,25],[25,25.62745098,27],[27,27.61764706,30],[27,29.73529412,30]],"newest":[[0,0.92307692,3],[0,1.84615385,3],[0,2.76923077,3],[3,3.5106383,5],[3,4.19148936,5],[3,4.87234043,5],[5,5.0,5],[5,5.0,5],[5,5.12037037,6],[5,5.56481481,6],[6,6.00917431,7],[6,6.44954128,7],[6,6.88990826,7],[7,7.5625,9],[7,8.328125,9],[9,9.0,9],[9,9.0,9],[9,9.0,9],[9,10.22727273,12],[9,11.86363636,12],[12,12.0,12],[12,12.0,12],[12,12.0,12],[12,12.14,13],[12,12.62,13],[13,13.2,15],[13,14.16,15],[15,15.0,15],[15,15.0,15],[15,15.32051282,16]]},"2019-10-01":{"active":5348,"exits":107,"fitted":[[0,0.17669173,1],[0,0.37593985,1],[0,0.57894737,1],[0,0.77819549,1],[0,0.98120301,1],[1,1.0,1],[1,1.0,1],[1,1.53333333,2],[2,2.0,2],[2,2.10294118,3],[2,2.89705882,3],[3,3.0,3],[3,3.0,3],[3,3.0,3],[3,4.10344828,5],[5,5.0,5],[5,6.76086957,8],[8,8.0,8],[8,8.69811321,9],[9,10.80487805,11],[11,11.31111111,12],[12,13.46666667,16],[16,17.06666667,19],[19,20.53191489,22],[22,22.63265306,23],[23,24.61538462,26],[26,27.27777778,29],[29,29.90196078,31],[31,31.55555556,32],[32,32.0,32]],"newest":[[0,0.22362869,1],[0,0.44725738,1],[0,0.67510549,1],[0,0.89873418,1],[1,1.12658228,2],[1,1.35021097,2],[1,1.57805907,2],[1,1.80168776,2],[2,2.14383562,5],[2,3.23287671,5],[2,4.34246575,5],[5,5.2745098,7],[5,5.98039216,7],[5,6.67320261,7],[7,7.20863309,8],[7,7.58992806,8],[7,7.97841727,8],[8,8.0,8],[8,8.0,8],[8,8.31775701,9],[8,8.82242991,9],[9,9.0,9],[9,9.0,9],[9,9.78571429,12],[9,11.07142857,12],[12,12.24778761,14],[12,13.18584071,14],[14,14.28235294,17],[14,16.15294118,17],[17,17.0,17]]}}</script>
 <h2>Interpretation and limits</h2><p>The backtest uses start dates alone for ranking. Testing richer features requires billing histories as they were known at each cutoff. The interactive example implements the eligibility rule only. The source snapshot alone does not establish future performance.</p>
 </main><footer><a href="https://danlikendy.github.io/danlikendy/">All studies</a><a href="https://github.com/danlikendy/teledom-retention-model-project#readme">Project README</a><a href="https://github.com/danlikendy/teledom-retention-model-project/blob/main/docs/index.html">Page source</a><span>© 2026 Artem Tsygantsov</span></footer>
 <script>
@@ -74,4 +97,37 @@ function calculate([day,exit,h]){if(exit<=day)return 'Exclude · already inactiv
 form.oninput=render;
 form.onreset=()=>requestAnimationFrame(render);
 render();
-</script></body></html> 
+</script>
+<script>
+const budgets = JSON.parse(document.getElementById('budgets').textContent);
+const quarter = document.getElementById('quarter');
+const capacity = document.getElementById('capacity');
+for (const date of Object.keys(budgets)) quarter.add(new Option(date, date));
+quarter.value = '2019-10-01';
+function showBudget() {
+  const data = budgets[quarter.value];
+  const percent = Number(capacity.value);
+  const contacts = Math.floor(data.active * percent / 100);
+  document.getElementById('share').textContent = percent + '%';
+  document.getElementById('summary').textContent =
+    contacts + ' contacts · ' + data.active + ' active · ' + data.exits + ' exits';
+  const body = document.getElementById('comparisons');
+  body.replaceChildren();
+  for (const [name, [low, mean, high]] of [
+    ['Fitted model', data.fitted[percent-1]],
+    ['Newest first', data.newest[percent-1]],
+    ['Random', [null, contacts * data.exits / data.active, null]]
+  ]) {
+    const row = body.insertRow();
+    const title = document.createElement('th');
+    title.scope = 'row';
+    title.textContent = name;
+    row.append(title);
+    row.insertCell().textContent = low === null ? '—' : low === high ? String(low) : low + '–' + high;
+    row.insertCell().textContent = mean.toFixed(2);
+    row.insertCell().textContent = (100 * mean / data.exits).toFixed(2) + '%';
+  }
+}
+quarter.onchange = capacity.oninput = showBudget;
+showBudget();
+</script></body></html>
